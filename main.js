@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const CONFIG = {
-  name: '亲爱的你',
+  name: '丁诗颖',
   age: null,
   message: [
     '愿你被这个世界温柔以待',
