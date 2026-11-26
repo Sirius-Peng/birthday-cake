@@ -17,9 +17,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-
 body {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 49%, #291329 0%, transparent 61%),
-    radial-gradient(ellipse at 92% 13%, #241325 0%, transparent 54%), var(--ink);
+  background: var(--ink);
   color: var(--cream);
   font: 1rem/1.5 var(--sans);
   -webkit-text-size-adjust: 100%;
@@ -30,8 +28,30 @@ button:disabled { cursor: default; opacity: .48; }
 button:focus-visible, .card h2:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 svg { width: 100%; height: 100%; display: block; }
 
+.stage { position: fixed; inset: 0; z-index: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+body[data-phase="wish"] .stage canvas { cursor: grab; }
+body[data-phase="wish"] .stage canvas:active { cursor: grabbing; }
+.atmosphere {
+  --glow-position: var(--cake-x, 50%) var(--cake-y, 51%);
+  --glow-size: min(72vw, 385px) min(42vh, 385px);
+  --legibility: linear-gradient(to bottom, rgba(17, 10, 22, .48), transparent 33% 69%, rgba(17, 10, 22, .54));
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    var(--legibility),
+    radial-gradient(ellipse at center, transparent 37%, rgba(17, 10, 22, .68) 100%),
+    radial-gradient(ellipse var(--glow-size) at var(--glow-position),
+      rgba(160, 64, 104, .20), rgba(126, 49, 92, .085) 52%, transparent 100%);
+}
+
 .shell {
   position: relative;
+  z-index: 1;
+  background: transparent;
+  pointer-events: none;
   width: 100%;
   max-width: 1540px;
   height: 100%;
@@ -42,9 +62,10 @@ svg { width: 100%; height: 100%; display: block; }
   padding: max(15px, env(safe-area-inset-top)) max(19px, env(safe-area-inset-right))
            max(12px, env(safe-area-inset-bottom)) max(19px, env(safe-area-inset-left));
 }
+.shell button, .card-layer { pointer-events: auto; }
 
 .masthead, .footer { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
-.masthead { padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+.masthead { padding-bottom: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; font: 600 1.31rem/.96 var(--serif); }
 .brand small { display: block; margin-top: 6px; color: var(--dim); font: 500 .69rem/1 var(--sans); letter-spacing: .13em; }
 .brand-mark {
@@ -93,13 +114,14 @@ svg { width: 100%; height: 100%; display: block; }
 .intro { grid-row: 1; padding-top: clamp(13px, 3.4vh, 34px); position: relative; z-index: 1; pointer-events: none; }
 .edition {
   display: inline-flex; align-items: center; gap: .48em; border-radius: 99px;
-  border: 1px solid var(--hairline); background: #301b2f;
+  border: 1px solid var(--hairline);
   padding: .32em .85em; color: var(--gold); font-size: .66rem; font-weight: 650; letter-spacing: .19em;
 }
 h1 {
   margin: .06em 0 .04em;
   font: 600 clamp(3.25rem, 12vw, 5.2rem)/.94 var(--serif);
   letter-spacing: -.055em;
+  text-shadow: 0 0 .35em rgba(249, 155, 189, .24);
 }
 h1 em { color: var(--rose); font-weight: 600; margin-right: .07em; }
 .dedication {
@@ -108,33 +130,7 @@ h1 em { color: var(--rose); font-weight: 600; margin-right: .07em; }
 }
 #recipient { color: var(--gold); margin-inline: .18em; }
 
-.scene { grid-row: 2; position: relative; min-width: 0; touch-action: none; }
-/* Screen blends luminous pixels over the backdrop without a black rectangle. */
-.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; mix-blend-mode: screen; }
-body[data-phase="wish"] .scene canvas { cursor: grab; }
-body[data-phase="wish"] .scene canvas:active { cursor: grabbing; }
-.scene-wash {
-  position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse closest-side, #8a385d52, #51284830 66%, transparent);
-}
-.cake-sketch {
-  position: absolute; width: 94%; height: 94%; left: 3%; top: 3%;
-  color: var(--rose); opacity: .87; pointer-events: none; transition: opacity .32s ease;
-}
-.cake-sketch.is-covered { opacity: 0; }
-.orbit-guide {
-  --orbit-size: min(82vw, 39vh);
-  width: var(--orbit-size); height: var(--orbit-size);
-  position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%);
-  border: 1px solid #f6bfe623; border-radius: 50%; pointer-events: none;
-}
-.orbit-guide::after {
-  content: ""; position: absolute; inset: -6%; border: 1px dashed #ffd5f019; border-radius: 50%;
-}
-.orbit-star { position: absolute; background: #ffdfc8; transform: rotate(45deg); box-shadow: 0 0 11px #ffc0cf; width: 4px; height: 4px; }
-.orbit-star:nth-child(1) { left: 12%; top: 14%; }
-.orbit-star:nth-child(2) { right: 4%; top: 28%; width: 3px; height: 3px; }
-.orbit-star:nth-child(3) { left: 2%; bottom: 28%; width: 2px; height: 2px; }
+.scene { grid-row: 2; min-width: 0; visibility: hidden; }
 
 .actions { grid-row: 3; position: relative; z-index: 1; align-self: center; padding-bottom: 7px; }
 .status, .wish-hint { color: #e7cbd8; line-height: 1.45; margin: 0 auto .65rem; font-size: .9rem; }
@@ -142,7 +138,7 @@ body[data-phase="wish"] .scene canvas:active { cursor: grabbing; }
 .wish-buttons, #opening { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
 #opening .status { width: 100%; margin: 0; }
 
-.footer { border-top: 1px solid var(--hairline); padding-top: 10px; color: var(--dim); gap: 10px; min-height: 30px; }
+.footer { padding-top: 10px; color: var(--dim); gap: 10px; min-height: 30px; }
 .foot-note { font-size: .62rem; letter-spacing: .12em; white-space: nowrap; }
 .foot-note span { color: var(--gold); margin-right: .35em; }
 .chapters { display: flex; align-items: center; gap: .4rem; font-size: .65rem; font-variant-numeric: tabular-nums; }
@@ -154,9 +150,8 @@ body[data-phase="wish"] .scene canvas:active { cursor: grabbing; }
 
 .footer, .brand { transition: opacity .55s ease; }
 body[data-phase="card"] .footer { opacity: .42; }
-body[data-phase="card"] .masthead { z-index: 4; pointer-events: none; border-color: transparent; }
+body[data-phase="card"] .masthead { z-index: 4; }
 body[data-phase="card"] .masthead .brand { opacity: .34; }
-body[data-phase="card"] .masthead .sound { pointer-events: auto; }
 .card-layer {
   position: fixed; z-index: 3; inset: 0; display: grid; place-items: center;
   padding: calc(max(12px, env(safe-area-inset-top)) + 50px) max(15px, env(safe-area-inset-right))
@@ -196,7 +191,11 @@ body[data-phase="card"] .masthead .sound { pointer-events: auto; }
 @keyframes blink { to { visibility: hidden; } }
 
 @media (min-width: 740px) and (min-height: 590px), (min-width: 660px) and (orientation: landscape) {
-  body { background: radial-gradient(ellipse at 68% 53%, #32172d, transparent 55%), radial-gradient(ellipse at 94% 6%, #261329, transparent 60%), var(--ink); }
+  .atmosphere {
+    --glow-position: var(--cake-x, 68%) var(--cake-y, 51%);
+    --glow-size: min(35vw, 575px) min(53vh, 550px);
+    --legibility: linear-gradient(to right, rgba(17, 10, 22, .55), transparent 57%);
+  }
   .shell {
     padding: max(18px, env(safe-area-inset-top)) max(clamp(28px, 5.4vw, 88px), env(safe-area-inset-right))
              max(15px, env(safe-area-inset-bottom)) max(clamp(28px, 5.4vw, 88px), env(safe-area-inset-left));
@@ -206,7 +205,6 @@ body[data-phase="card"] .masthead .sound { pointer-events: auto; }
   .sound-label { display: inline; }
   .experience { grid-template: minmax(0, 1fr) minmax(0, .82fr) / 39% minmax(0, 1fr); text-align: left; }
   .scene { grid-column: 2; grid-row: 1 / -1; }
-  .orbit-guide { --orbit-size: min(41vw, 63vh); }
   .intro { grid-column: 1; align-self: end; padding: 0; }
   h1 { font-size: clamp(4rem, 8vw, 8.5rem); margin: .13em 0 .02em; }
   h1 em { display: block; }

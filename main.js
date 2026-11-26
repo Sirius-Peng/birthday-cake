@@ -53,7 +53,8 @@ const candleCount = /^[1-9]\d*$/.test(age) ? Math.min(9, Number(age)) : 5;
 const compact = matchMedia('(pointer: coarse)').matches || devicePixelRatio < 1.15
   || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const canvasHost = $('scene');
+const stage = $('stage');
+const sceneSlot = $('scene');
 
 $('recipient').textContent = name;
 $('card-name').textContent = name + '!';
@@ -117,7 +118,7 @@ function pointBuilder() {
         depthTest: options.depth !== false,
         blending: THREE.AdditiveBlending,
         vertexShader: `
-          uniform float uTime, uScale, uProgress, uExplode, uOpacity, uEvent, uFlame;
+          uniform float uTime, uScale, uPixelRatio, uProgress, uExplode, uOpacity, uEvent, uFlame;
           attribute vec3 aInk;
           attribute vec4 aInfo, aExtra;
           varying vec3 vInk;
@@ -137,13 +138,18 @@ function pointBuilder() {
               p += (aScatter * 0.39 + p * 0.45) * uExplode;
               opacity *= mix(0.62, 1.0, gather);
             ` : '') + `
-            vec4 view = modelViewMatrix * vec4(p, 1.0);
-            float pixels = size * uScale / max(1.0, -view.z);
+            ` + (options.screenSpace ? `
+              float pixels = size * uPixelRatio;
+              gl_Position = vec4(p.xy, 0.999, 1.0);
+            ` : `
+              vec4 view = modelViewMatrix * vec4(p, 1.0);
+              float pixels = size * uScale / max(1.0, -view.z);
+              gl_Position = projectionMatrix * view;
+            `) + `
             vAlpha = opacity * min(1.0, pixels * pixels / 1.44);
             vInk = aInk * energy;
             vGlow = aInfo.w;
             gl_PointSize = clamp(pixels, 1.2, 108.0);
-            gl_Position = projectionMatrix * view;
             if (opacity <= 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           }
         `,
@@ -157,6 +163,7 @@ function pointBuilder() {
             float core = (1.0 - smoothstep(0.035, 1.0, d2)) * exp(-1.6 * d2);
             float haze = exp(-4.7 * d2) * (1.0 - smoothstep(0.55, 1.0, d2));
             gl_FragColor = vec4(vInk, vAlpha * mix(core, haze, vGlow));
+            #include <colorspace_fragment>
           }
         `,
       });
@@ -331,13 +338,18 @@ function heartPoint(a) {
 }
 
 function skyGeometry(shared) {
-  const stars = pointBuilder();
-  for (let i = 0; i < (compact ? 480 : 840); i++) {
-    const drifting = i % 5 === 0;
-    const [x, y, z] = sphere(rand(drifting ? 3.2 : 6.8, drifting ? 8.1 : 17));
-    stars.add(x, y, z, pick([0xffc499, 0xffadd0, 0xc5abd9, 0xffdfba]),
-      drifting ? rand(.052, .145) : rand(.024, .067), drifting ? rand(.28, .69) : rand(.23, .88),
-      drifting ? 1 : 0, [drifting ? 1 : .25, 0, 0, 0]);
+  const distant = pointBuilder(), drifting = pointBuilder();
+  const palette = [0xffc499, 0xffadd0, 0xc5abd9, 0xffdfba];
+  // Distant stars span the viewport independently of the cake's off-axis
+  // projection. The nearer dust still has depth and parallax when you orbit.
+  for (let i = 0; i < (compact ? 340 : 570); i++) {
+    const bright = i % 13 === 0;
+    distant.add(rand(-1, 1), rand(-1, 1), 0, pick(palette),
+      bright ? rand(2.2, 3.5) : rand(.85, 1.8), bright ? rand(.28, .62) : rand(.12, .38));
+  }
+  for (let i = 0; i < (compact ? 96 : 168); i++) {
+    const [x, y, z] = sphere(rand(3.2, 8.1));
+    drifting.add(x, y, z, pick(palette), rand(.052, .145), rand(.28, .69), 1);
   }
   const littleHearts = pointBuilder();
   for (let j = 0; j < 5; j++) {
@@ -350,10 +362,11 @@ function skyGeometry(shared) {
     }
   }
   return [
-    stars.build(shared, {
+    distant.build(shared, { screenSpace: true }),
+    drifting.build(shared, {
       vertex: `
-        p.y += sin(uTime * 0.35 + phase) * 0.37 * aExtra.x;
-        p.x += cos(uTime * 0.27 + phase) * 0.33 * aExtra.x;
+        p.y += sin(uTime * 0.35 + phase) * 0.37;
+        p.x += cos(uTime * 0.27 + phase) * 0.33;
       `,
     }),
     littleHearts.build(shared, {
@@ -509,9 +522,12 @@ function init() {
   }
 
   const renderer = new THREE.WebGLRenderer({ canvas, context, ...attributes });
-  canvasHost.appendChild(canvas);
-  renderer.setClearColor(0x000000, 1);
+  const ink = new THREE.Color(getComputedStyle(document.body).getPropertyValue('--ink').trim());
+  renderer.setClearColor(ink, 1);
   const scene = new THREE.Scene();
+  // A Color background clears in the active framebuffer's color space:
+  // linear for the bloom target, sRGB when rendering straight to the canvas.
+  scene.background = ink;
   const camera = new THREE.PerspectiveCamera(35, 1, .1, 58);
   camera.position.set(.1, 2.60, 8.6);
 
@@ -526,20 +542,30 @@ function init() {
   controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
   controls.enabled = false;
 
-  // Older WebGL can still render the soft points if a floating-point bloom
-  // buffer is unavailable. Use the regular bloom pipeline everywhere else.
+  // Without a float target, render directly so an 8-bit linear intermediate
+  // cannot round the dark clear color before it is converted to sRGB.
   const canBloom = renderer.extensions.has(renderer.capabilities.isWebGL2
     ? 'EXT_color_buffer_float' : 'EXT_color_buffer_half_float');
-  const composer = new EffectComposer(renderer, canBloom ? undefined : new THREE.WebGLRenderTarget(1, 1));
-  const renderPass = new RenderPass(scene, camera);
-  const output = new OutputPass();
-  composer.addPass(renderPass);
+  const composer = canBloom ? new EffectComposer(renderer) : null;
   const bloom = canBloom ? new UnrealBloomPass(new THREE.Vector2(1, 1), compact ? .47 : .62, .38, .53) : null;
-  if (bloom) composer.addPass(bloom);
-  composer.addPass(output);
+  const output = canBloom ? new OutputPass() : null;
+  if (composer) {
+    const renderPass = new RenderPass(scene, camera);
+    renderPass.clear = false; // scene.background clears after the target is bound.
+    composer.addPass(renderPass);
+    composer.addPass(bloom);
+    composer.addPass(output);
+  }
+
+  function render(dt) {
+    if (composer) composer.render(dt);
+    else renderer.render(scene, camera);
+    // Do not cover the loading glow until the first frame is ready.
+    if (!canvas.parentNode) stage.prepend(canvas);
+  }
 
   const shared = {
-    uTime: { value: 0 }, uScale: { value: 1 }, uProgress: { value: 1 },
+    uTime: { value: 0 }, uScale: { value: 1 }, uPixelRatio: { value: 1 }, uProgress: { value: 1 },
     uExplode: { value: 0 }, uFlame: { value: 1 },
   };
 
@@ -547,11 +573,11 @@ function init() {
   const ribbon = ribbonGeometry(shared);
   const [plate, halo] = plateGeometry(shared);
   const [wax, flames, smoke] = candleGeometry(shared);
-  const [stars, littleHearts] = skyGeometry(shared);
+  const sky = skyGeometry(shared);
   const [fireworks, heart] = celebrationGeometry(shared);
   heart.position.set(0, .15, 0);
   heart.renderOrder = 4;
-  scene.add(stars, littleHearts, halo, plate, cake, ribbon, wax, flames, smoke, fireworks, heart);
+  scene.add(...sky, halo, plate, cake, ribbon, wax, flames, smoke, fireworks, heart);
 
   // A depth-only insert stops rear surface points leaking through the cake.
   // The silhouette, icing and lighting remain made entirely of particles.
@@ -578,30 +604,48 @@ function init() {
   const motionReduced = () => motion.matches;
   let phase = 'opening', time = 0, phaseAt = 0, last = 0, frameId = 0;
   let fit = 0, disposed = false, lost = false, suspended = false;
+  let renderWidth = 0, renderHeight = 0, renderRatio = 0;
   let microphone = null, micRequest = 0, requesting = false;
   let typedLines = [], typedIndex = -1, typedCount = 0;
 
   function resize() {
     if (lost || disposed) return;
-    const width = Math.max(1, canvasHost.clientWidth);
-    const height = Math.max(1, canvasHost.clientHeight);
+    const box = stage.getBoundingClientRect();
+    const slot = sceneSlot.getBoundingClientRect();
+    const width = Math.max(1, box.width), height = Math.max(1, box.height);
+    const slotWidth = Math.max(1, slot.width), slotHeight = Math.max(1, slot.height);
+    const x = slot.left - box.left + slot.width * .5;
+    const y = slot.top - box.top + slot.height * .5;
+    stage.style.setProperty('--cake-x', x + 'px');
+    stage.style.setProperty('--cake-y', y + 'px');
+
     const ratio = Math.min(devicePixelRatio || 1, compact ? 1.5 : 2, Math.sqrt(1700000 / (width * height)));
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    composer.setPixelRatio(ratio);
-    composer.setSize(width, height);
-    camera.aspect = width / height;
+    if (width !== renderWidth || height !== renderHeight || ratio !== renderRatio) {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height, false);
+      composer?.setPixelRatio(ratio);
+      composer?.setSize(width, height);
+      renderWidth = width;
+      renderHeight = height;
+      renderRatio = ratio;
+    }
+
+    // Widen the original slot frustum to the full canvas without changing
+    // the cake's pixel scale. Sample a full-size view shifted so the old
+    // optical center lands at (x, y), measured from the stage's top left.
+    camera.zoom = slotHeight / height;
+    camera.setViewOffset(width, height, width * .5 - x, height * .5 - y, width, height);
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) * .5);
-    const nextFit = Math.max(2.16, (compact ? 2.48 : 2.52) / camera.aspect) / tangent;
+    const nextFit = Math.max(2.16, (compact ? 2.48 : 2.52) / (slotWidth / slotHeight)) / tangent;
     direction.copy(camera.position).sub(controls.target);
     const zoom = fit ? direction.length() / fit : 1;
     fit = nextFit;
     controls.minDistance = fit * .72;
     controls.maxDistance = fit * 1.58;
     camera.position.copy(direction.setLength(fit * zoom)).add(controls.target);
-    camera.updateProjectionMatrix();
     controls.update(0);
-    shared.uScale.value = height * ratio / (2 * tangent);
+    shared.uScale.value = canvas.height * camera.projectionMatrix.elements[5] * .5;
+    shared.uPixelRatio.value = ratio;
   }
 
   function setPhase(next) {
@@ -855,7 +899,7 @@ function init() {
     }
 
     if (phase !== 'opening') music.update();
-    composer.render(dt);
+    render(dt);
     frameId = requestAnimationFrame(tick);
   }
 
@@ -891,6 +935,7 @@ function init() {
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     lost = true;
+    canvas.remove();
     pause();
     $('card').hidden = true;
     setPhase('opening');
@@ -898,7 +943,8 @@ function init() {
   });
 
   const observer = new ResizeObserver(resize);
-  observer.observe(canvasHost);
+  observer.observe(stage);
+  observer.observe(sceneSlot);
   window.addEventListener('resize', resize);
   window.addEventListener('pagehide', (event) => {
     suspended = true;
@@ -916,8 +962,8 @@ function init() {
       depthInk.dispose();
       candleHit.geometry.dispose();
       bloom?.dispose();
-      output.dispose();
-      composer.dispose();
+      output?.dispose();
+      composer?.dispose();
       renderer.dispose();
     }
   });
@@ -925,7 +971,7 @@ function init() {
 
   smoke.visible = fireworks.visible = heart.visible = false;
   resize();
-  if (!document.hidden) composer.render(0);
+  if (!document.hidden) render(0);
   window.birthdayBoot.ready();
   resume();
 }
