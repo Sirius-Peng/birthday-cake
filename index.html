@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110a16">
+  <meta name="description" content="一座由星光做成的生日蛋糕，一份只为你点亮的祝福。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="The Wish Room">
+  <meta property="og:title" content="生日快乐 🎂">
+  <meta property="og:description" content="打开星光蛋糕，许个愿，收下一份只为你点亮的生日祝福。">
+  <title>生日快乐 🎂</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎂%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,600&amp;family=Great+Vibes&amp;display=swap">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap" id="modules">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-phase="opening">
+  <div class="shell" id="shell">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><path d="M14 2.5c.8 7 4.5 10.7 11.5 11.5C18.5 14.8 14.8 18.5 14 25.5 13.2 18.5 9.5 14.8 2.5 14 9.5 13.2 13.2 9.5 14 2.5Z"/></svg>
+        </span>
+        <span>The Wish Room<small>生日许愿室</small></span>
+      </div>
+      <button class="sound control" type="button" id="sound" aria-label="背景音乐" aria-pressed="true" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="sound-off" d="m16 9 5 6m0-6-5 6"/></svg>
+        <span class="sound-label">音乐</span>
+      </button>
+    </header>
+
+    <main class="experience" id="experience">
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="scene-wash"></div>
+        <div class="orbit-guide">
+          <span class="orbit-star"></span>
+          <span class="orbit-star"></span>
+          <span class="orbit-star"></span>
+        </div>
+        <svg class="cake-sketch" id="cake-sketch" viewBox="0 0 360 290" aria-hidden="true">
+          <defs>
+            <linearGradient id="sketch-icing" x2=".34" y2="1">
+              <stop stop-color="#2d162f"/>
+              <stop offset=".55" stop-color="#643451"/>
+              <stop offset="1" stop-color="#241326"/>
+            </linearGradient>
+            <radialGradient id="sketch-glow">
+              <stop stop-color="#ffcb99" stop-opacity=".44"/>
+              <stop offset="1" stop-color="#ffbb98" stop-opacity="0"/>
+            </radialGradient>
+            <pattern id="sketch-grain" width="11" height="9" patternUnits="userSpaceOnUse">
+              <path d="M2 2h.01m5 4h.01m3-5h.01" stroke="#ffbbd3" stroke-opacity=".42" stroke-linecap="round"/>
+            </pattern>
+            <path id="sketch-bottom" d="M71 179a109 22 0 0 1 218 0v36a109 22 0 0 1-218 0Z"/>
+            <path id="sketch-middle" d="M101 137a79 18 0 0 1 158 0v35a79 18 0 0 1-158 0Z"/>
+            <path id="sketch-top" d="M127 94a53 13 0 0 1 106 0v36a53 13 0 0 1-106 0Z"/>
+          </defs>
+          <ellipse cx="180" cy="222" rx="140" ry="30" fill="none" stroke="#f3bbaf" opacity=".36" stroke-dasharray="1 5"/>
+          <ellipse cx="180" cy="220" rx="121" ry="25" fill="none" stroke="#ed9cb9" opacity=".58" stroke-dasharray="1 3"/>
+          <g fill="url(#sketch-icing)" stroke="#f6b1c7" stroke-width=".7">
+            <use href="#sketch-bottom"/>
+            <use href="#sketch-middle"/>
+            <use href="#sketch-top"/>
+          </g>
+          <g fill="url(#sketch-grain)">
+            <use href="#sketch-bottom"/>
+            <use href="#sketch-middle"/>
+            <use href="#sketch-top"/>
+          </g>
+          <g fill="none" stroke="#ffbacc" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 4.4">
+            <path d="M71 181c29 26 186 27 218 0m-215 33c34 22 181 23 211 1M101 139c23 22 137 22 158 0m-154 32c20 19 128 19 150 0M127 96c11 16 94 16 106 0m-103 32c13 14 87 14 101 0"/>
+          </g>
+          <path d="M68 221c-34-15 6-31 73-43 50-9 127-20 132-43 3-13-26-17-68-20-49-4-86-12-85-26 1-9 21-20 45-25" fill="none" stroke="#ffcb98" stroke-width="1.6" stroke-linecap="round" stroke-dasharray=".1 3"/>
+          <g fill="none" stroke="#ffe1b7" stroke-width="2.5" stroke-linecap="round">
+            <path d="M154 93V68m13 30V61m13 36V65m13 31V58m13 32V66"/>
+          </g>
+          <g fill="#ffd49f">
+            <circle cx="154" cy="60" r="2"/>
+            <circle cx="167" cy="53" r="2.4"/>
+            <circle cx="180" cy="57" r="2"/>
+            <circle cx="193" cy="50" r="2.4"/>
+            <circle cx="206" cy="58" r="2"/>
+          </g>
+          <ellipse cx="180" cy="55" rx="61" ry="34" fill="url(#sketch-glow)"/>
+          <path d="M69 108v14m-7-7h14m202 56v10m-5-5h10m-31-111v10m-5-5h10" stroke="#ffcfab" opacity=".79"/>
+        </svg>
+      </div>
+
+      <div class="intro">
+        <div class="edition"><span aria-hidden="true">✦</span> BIRTHDAY EDITION</div>
+        <h1 lang="en">Make a <em>wish.</em></h1>
+        <p class="dedication">为<span id="recipient">亲爱的你</span>点亮的生日星河</p>
+      </div>
+
+      <div class="actions">
+        <div id="opening">
+          <p class="status" id="loading" role="status">正在收集星光…</p>
+          <button type="button" class="primary" id="start" disabled>
+            <span aria-hidden="true">✦</span> 点击开启惊喜 🎁
+          </button>
+          <button type="button" class="control" id="retry" hidden>重新加载</button>
+          <noscript><p class="status">请启用 JavaScript，打开这份生日惊喜。</p></noscript>
+        </div>
+        <p class="status activity" id="activity" role="status" hidden></p>
+        <div id="wishing" hidden>
+          <p class="wish-hint" id="wish-hint" aria-live="polite">许个愿，然后点击蜡烛 / 对着麦克风吹一吹 🕯️</p>
+          <div class="wish-buttons">
+            <button type="button" class="primary" id="blow"><span aria-hidden="true">✦</span> 吹蜡烛</button>
+            <button type="button" class="control mic" id="mic" aria-pressed="false">🎤 用吹的</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="foot-note"><span aria-hidden="true">✧</span> MADE OF STARDUST</span>
+      <div class="chapters" id="chapters" data-step="1" aria-label="第 1 步，共 3 步">
+        <span id="chapter">01</span><div class="segments" aria-hidden="true"><i></i><i></i><i></i></div><span>03</span>
+      </div>
+      <span class="gesture" id="gesture">一份星光礼物</span>
+    </footer>
+  </div>
+
+  <section class="card-layer" id="card" aria-labelledby="greeting" hidden>
+    <div class="card">
+      <span class="card-star" aria-hidden="true">✦</span>
+      <p class="card-kicker">A WISH FOR YOU</p>
+      <h2 id="greeting"><span lang="en">Happy Birthday,</span> <strong id="card-name"></strong></h2>
+      <div class="card-rule" aria-hidden="true"><span>✧</span></div>
+      <div class="message" id="message"></div>
+      <p class="signature" id="signature" hidden></p>
+      <button type="button" class="control replay" id="replay">再来一次</button>
+    </div>
+  </section>
+
+  <script>
+    // This watchdog is independent of the module graph, including on CDN failure.
+    (function () {
+      var pending = true;
+      var loading = document.getElementById('loading');
+      var retry = document.getElementById('retry');
+      var start = document.getElementById('start');
+      var timer = setTimeout(function () {
+        birthdayBoot.fail('星光加载得有点久。检查网络后，再试一次吧。');
+      }, 10000);
+      var birthdayBoot = window.birthdayBoot = {
+        ready: function () {
+          pending = false;
+          clearTimeout(timer);
+          loading.hidden = true;
+          retry.hidden = true;
+          document.getElementById('cake-sketch').classList.add('is-covered');
+          start.hidden = false;
+          start.disabled = false;
+        },
+        fail: function (message) {
+          pending = false;
+          clearTimeout(timer);
+          loading.textContent = message;
+          loading.hidden = false;
+          retry.hidden = false;
+          document.getElementById('cake-sketch').classList.remove('is-covered');
+          start.hidden = true;
+        }
+      };
+      retry.addEventListener('click', function () { location.reload(); });
+      var entry = document.createElement('script');
+      entry.src = './main.js';
+      entry.onerror = function () {
+        if (pending) birthdayBoot.fail('星光还没连上。检查网络后，再试一次吧。');
+      };
+      if (HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')) {
+        entry.type = 'module';
+      } else {
+        // iOS Safari before 16.4: use the same map, in explicit shim mode.
+        document.getElementById('modules').type = 'importmap-shim';
+        var shim = document.createElement('script');
+        window.esmsInitOptions = { shimMode: true, revokeBlobURLs: true };
+        shim.src = 'https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js';
+        shim.async = true;
+        shim.onerror = entry.onerror;
+        document.head.appendChild(shim);
+        entry.type = 'module-shim';
+      }
+      document.body.appendChild(entry);
+    }());
+  </script>
+</body>
+</html>
