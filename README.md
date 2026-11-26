@@ -1,6 +1,6 @@
 # 生日许愿室 · The Wish Room
 
-一座由星光做成的三层生日蛋糕。打开礼物，看粒子聚拢；许个愿、吹灭蜡烛，烟花过后就能读到祝福。用手指拖动可以旋转蛋糕，双指捏合可以缩放。
+一座由星光做成的三层生日蛋糕。页面加载后，粒子会自动聚成蛋糕；轻触任意处就能开启音乐。许个愿、吹灭蜡烛，烟花过后就能读到祝福。用手指拖动可以旋转蛋糕，双指捏合可以缩放。
 
 ## 做一份专属生日礼物
 
@@ -32,7 +32,7 @@ python3 -m http.server 8000
 
 ## 发布到 GitHub Pages
 
-1. 把根目录的 `index.html`、`style.css`、`main.js`、`README.md` 和空的 `.nojekyll` 一起上传到 GitHub 仓库的 `main` 分支。
+1. 把根目录的 `index.html`、`style.css`、`main.js`、`audio.js`、`README.md` 和空的 `.nojekyll` 一起上传到 GitHub 仓库的 `main` 分支。
 2. 打开仓库的 **Settings → Pages**。在 **Build and deployment** 中，选择 **Deploy from a branch**；分支选 **main**，目录选 **/(root)**，然后保存。
 3. 发布完成后，从 Pages 设置页复制站点地址。带上需要的参数，再把链接发给寿星。
 

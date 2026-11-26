@@ -38,10 +38,11 @@
         </span>
         <span>The Wish Room<small>生日许愿室</small></span>
       </div>
-      <button class="sound control" type="button" id="sound" aria-label="背景音乐" aria-pressed="true" disabled>
+      <button class="sound control" type="button" id="sound" aria-label="背景音乐" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="sound-off" d="m16 9 5 6m0-6-5 6"/></svg>
         <span class="sound-label">音乐</span>
       </button>
+      <span class="sound-hint" id="sound-hint">轻触任意处开启音乐 ♪</span>
     </header>
 
     <main class="experience" id="experience">
@@ -56,9 +57,6 @@
       <div class="actions">
         <div id="opening">
           <p class="status" id="loading" role="status">正在收集星光…</p>
-          <button type="button" class="primary" id="start" disabled>
-            <span aria-hidden="true">✦</span> 点击开启惊喜 🎁
-          </button>
           <button type="button" class="control" id="retry" hidden>重新加载</button>
           <noscript><p class="status">请启用 JavaScript，打开这份生日惊喜。</p></noscript>
         </div>
@@ -75,7 +73,7 @@
 
     <footer class="footer">
       <span class="foot-note"><span aria-hidden="true">✧</span> MADE OF STARDUST</span>
-      <div class="chapters" id="chapters" data-step="1" aria-label="第 1 步，共 3 步">
+      <div class="chapters" id="chapters" hidden>
         <span id="chapter">01</span><div class="segments" aria-hidden="true"><i></i><i></i><i></i></div><span>03</span>
       </div>
       <span class="gesture" id="gesture">一份星光礼物</span>
@@ -94,13 +92,14 @@
     </section>
   </div>
 
+  <script src="./audio.js"></script>
   <script>
     // This watchdog is independent of the module graph, including on CDN failure.
     (function () {
       var pending = true;
+      var opening = document.getElementById('opening');
       var loading = document.getElementById('loading');
       var retry = document.getElementById('retry');
-      var start = document.getElementById('start');
       var timer = setTimeout(function () {
         birthdayBoot.fail('星光加载得有点久。检查网络后，再试一次吧。');
       }, 10000);
@@ -110,16 +109,15 @@
           clearTimeout(timer);
           loading.hidden = true;
           retry.hidden = true;
-          start.hidden = false;
-          start.disabled = false;
         },
         fail: function (message) {
           pending = false;
           clearTimeout(timer);
+          document.body.dataset.phase = 'error';
+          opening.hidden = false;
           loading.textContent = message;
           loading.hidden = false;
           retry.hidden = false;
-          start.hidden = true;
         }
       };
       retry.addEventListener('click', function () { location.reload(); });

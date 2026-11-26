@@ -433,85 +433,6 @@ function celebrationGeometry(shared) {
   return [fireworks, bigHeart];
 }
 
-// Music-box synthesis. Each bell has a soft fundamental and two faster-decaying
-// overtones; no files, network requests or audio playback before a gesture.
-function musicBox() {
-  const phrase = [
-    [67, 0], [67, .5], [69, 1], [67, 2], [72, 3], [71, 4],
-    [67, 6], [67, 6.5], [69, 7], [67, 8], [74, 9], [72, 10],
-    [67, 12], [67, 12.5], [79, 13], [76, 14], [72, 15], [71, 16], [69, 17],
-    [77, 18.5], [77, 19], [76, 19.5], [72, 20.5], [74, 21.5], [72, 22.5],
-  ];
-  const beat = .46;
-  let context, master, index = 0, offset = 0, enabled = true;
-
-  function ensure() {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return null;
-    try {
-      if (!context) {
-        context = new Audio();
-        master = context.createGain();
-        master.gain.value = enabled ? .72 : 0;
-        master.connect(context.destination);
-        offset = context.currentTime + .12;
-      }
-      if (context.state !== 'running') context.resume().catch(() => {});
-      return context;
-    } catch {
-      return null;
-    }
-  }
-
-  function bell(note, at, volume = 1) {
-    const hz = 440 * Math.pow(2, (note - 69) / 12);
-    for (const [ratio, peak, decay] of [[1, .095, .85], [2, .027, .40], [3.01, .012, .23]]) {
-      const osc = context.createOscillator();
-      const env = context.createGain();
-      osc.frequency.value = hz * ratio;
-      env.gain.setValueAtTime(.0001, at);
-      env.gain.exponentialRampToValueAtTime(peak * volume, at + .014);
-      env.gain.exponentialRampToValueAtTime(.0001, at + decay);
-      osc.connect(env);
-      env.connect(master);
-      osc.start(at);
-      osc.stop(at + decay + .01);
-      osc.onended = () => { osc.disconnect(); env.disconnect(); };
-    }
-  }
-
-  return {
-    ensure,
-    get enabled() { return enabled; },
-    toggle() {
-      enabled = !enabled;
-      if (enabled) ensure();
-      if (context) master.gain.setTargetAtTime(enabled ? .72 : 0, context.currentTime, .025);
-    },
-    update() {
-      if (!context || context.state !== 'running') return;
-      const now = context.currentTime;
-      // Skip stale beats after an interruption rather than stacking them.
-      if (offset + phrase[index][1] * beat < now - .5) offset = now + .1 - phrase[index][1] * beat;
-      while (offset + phrase[index][1] * beat < now + .12) {
-        const [note, start] = phrase[index];
-        if (enabled) bell(note, Math.max(now, offset + start * beat));
-        if (++index === phrase.length) {
-          offset += 28 * beat;
-          index = 0;
-        }
-      }
-    },
-    celebrate() {
-      if (!context || context.state !== 'running' || !enabled) return;
-      [72, 79, 84].forEach((note, i) => bell(note, context.currentTime + .1 + i * .085, .72));
-    },
-    suspend() { if (context?.state === 'running') context.suspend().catch(() => {}); },
-    resume() { if (context && enabled) context.resume().catch(() => {}); },
-    close() { if (context) context.close().catch(() => {}); },
-  };
-}
-
 function init() {
   const canvas = document.createElement('canvas');
   const attributes = { alpha: false, antialias: false, powerPreference: 'high-performance' };
@@ -565,7 +486,7 @@ function init() {
   }
 
   const shared = {
-    uTime: { value: 0 }, uScale: { value: 1 }, uPixelRatio: { value: 1 }, uProgress: { value: 1 },
+    uTime: { value: 0 }, uScale: { value: 1 }, uPixelRatio: { value: 1 }, uProgress: { value: 0 },
     uExplode: { value: 0 }, uFlame: { value: 1 },
   };
 
@@ -594,7 +515,7 @@ function init() {
   const hits = [...depthCores, candleHit];
   const cakeSystems = [cake, ribbon, wax, flames, plate, halo];
 
-  const music = musicBox();
+  const music = window.birthdayMusic;
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const direction = new THREE.Vector3();
@@ -652,16 +573,19 @@ function init() {
     phase = next;
     phaseAt = time;
     document.body.dataset.phase = next;
-    const step = next === 'opening' || next === 'assembling' ? 1 : next === 'wish' ? 2 : 3;
-    $('chapter').textContent = '0' + step;
-    $('chapters').dataset.step = step;
-    $('chapters').setAttribute('aria-label', '第 ' + step + ' 步，共 3 步');
-    $('opening').hidden = next !== 'opening';
+    const step = next === 'assembling' ? 1 : next === 'wish' ? 2
+      : next === 'celebrating' || next === 'card' ? 3 : 0;
+    $('chapters').hidden = !step;
+    if (step) {
+      $('chapter').textContent = '0' + step;
+      $('chapters').dataset.step = step;
+      $('chapters').setAttribute('aria-label', '第 ' + step + ' 步，共 3 步');
+    }
+    $('opening').hidden = next !== 'opening' && next !== 'error';
     $('wishing').hidden = next !== 'wish';
     $('activity').hidden = next !== 'assembling' && next !== 'celebrating';
     $('activity').textContent = next === 'assembling' ? '星光正慢慢聚拢…' : '愿望已送往星空 ✦';
     $('gesture').textContent = next === 'wish' ? '拖动旋转 · 双指缩放' : '一份星光礼物';
-    $('sound').disabled = next === 'opening';
     if (next === 'card') $('experience').setAttribute('aria-hidden', 'true');
     else $('experience').removeAttribute('aria-hidden');
     controls.enabled = next === 'wish';
@@ -806,7 +730,7 @@ function init() {
     $('card').hidden = true;
     if (replaying && !motionReduced()) shared.uFlame.value = 0;
     setPhase('wish');
-    $('blow').focus({ preventScroll: true });
+    if (replaying) $('blow').focus({ preventScroll: true });
   }
 
   function blow() {
@@ -818,15 +742,6 @@ function init() {
       fireworks.visible = heart.visible = true;
     }
     setPhase('celebrating');
-  }
-
-  function start() {
-    if (phase !== 'opening' || lost) return;
-    if (music.enabled) {
-      if (!music.ensure()) $('sound').hidden = true;
-    }
-    setPhase('assembling');
-    if (motionReduced()) wish();
   }
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -868,13 +783,11 @@ function init() {
     }
 
     if (phase === 'assembling') {
-      // The invitation previews the silhouette. On opening it scatters once,
-      // then each vertex travels back from its random sphere coordinate.
-      const progress = elapsed < .37 ? 1 - ease(elapsed / .37) : unit((elapsed - .37) / 3.5);
+      const progress = unit(elapsed / 3.5);
       shared.uProgress.value = progress;
       for (const mesh of depthCores) mesh.visible = progress >= .993;
       flames.material.uniforms.uOpacity.value = .25 + .75 * ease(unit((progress - .55) / .45));
-      if (elapsed >= 3.87) wish();
+      if (reduced || progress === 1) wish();
     } else if (phase === 'wish') {
       shared.uFlame.value = reduced ? 1 : ease(unit(elapsed / .48));
       sampleMic(dt);
@@ -898,7 +811,6 @@ function init() {
       typeCard(elapsed);
     }
 
-    if (phase !== 'opening') music.update();
     render(dt);
     frameId = requestAnimationFrame(tick);
   }
@@ -908,17 +820,14 @@ function init() {
     frameId = 0;
     last = 0;
     stopMic();
-    music.suspend();
   }
 
   function resume() {
     if (!document.hidden && !suspended && !lost && !disposed) {
       if (!frameId) frameId = requestAnimationFrame(tick);
-      if (phase !== 'opening') music.resume();
     }
   }
 
-  $('start').addEventListener('click', start);
   $('blow').addEventListener('click', blow);
   $('mic').addEventListener('click', startMic);
   $('replay').addEventListener('click', () => {
@@ -927,10 +836,6 @@ function init() {
     controls.update(0);
     wish(true);
   });
-  $('sound').addEventListener('click', () => {
-    music.toggle();
-    $('sound').setAttribute('aria-pressed', String(music.enabled));
-  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else resume(); });
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
@@ -938,7 +843,8 @@ function init() {
     canvas.remove();
     pause();
     $('card').hidden = true;
-    setPhase('opening');
+    music.close();
+    setPhase('error');
     window.birthdayBoot.fail('星光暂时熄灭了，重新加载就能继续。');
   });
 
@@ -953,7 +859,6 @@ function init() {
       disposed = true;
       observer.disconnect();
       window.removeEventListener('resize', resize);
-      music.close();
       controls.dispose();
       scene.traverse((object) => {
         object.geometry?.dispose();
@@ -970,7 +875,15 @@ function init() {
   window.addEventListener('pageshow', () => { suspended = false; resume(); });
 
   smoke.visible = fireworks.visible = heart.visible = false;
+  if (motionReduced()) {
+    wish();
+  } else {
+    for (const mesh of depthCores) mesh.visible = false;
+    flames.material.uniforms.uOpacity.value = .25;
+    setPhase('assembling');
+  }
   resize();
+  // A hidden page reaches its first frame through tick() with a zero delta.
   if (!document.hidden) render(0);
   window.birthdayBoot.ready();
   resume();
